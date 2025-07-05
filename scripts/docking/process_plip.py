@@ -10,7 +10,9 @@ import logging as log
 import sys
 import os
 import xml.etree.ElementTree as ET
-from typing import Dict, List
+from typing import Dict, List, Any
+
+from Bio.Align import MultipleSeqAlignment
 
 # Configure logging
 log.basicConfig(
@@ -38,9 +40,8 @@ def extract_interactions(xml_path: str):
         root = tree.getroot()
 
         for residue in root.findall(".//bs_residue"):
-            # TODO: fix
             bs_residues_out[residue.text] = {
-                key: value for key, value in enumerate(residue.attrib)
+                key: residue.attrib[key] for key in residue.attrib
             }
 
         for interactions in root.findall("bindingsite/interactions"):
@@ -69,7 +70,64 @@ def extract_interactions(xml_path: str):
     return bs_residues_out, interactions_out
 
 
-def main(plip_path: str = "../../result/docking_result/plip"):
+def identify_sample_ref_position(sequence_file: str) -> Dict[str, Dict[int, int]]:
+    from Bio import AlignIO
+    from io import StringIO
+    import tempfile
+    import subprocess
+
+    out: Dict[str, Dict[int, int]] = {}
+
+    # create a temporary file to store alignment result
+    aln_path = tempfile.NamedTemporaryFile()
+
+    cmd = ["muscle", "-align", sequence_file, "-output", aln_path.name]
+    _ = subprocess.run(cmd, text=True)
+    content = ""
+    with open(aln_path.name, mode="rb") as f:
+        content = f.read().decode("utf-8")
+
+    # parse the alignment file
+    msa_record: MultipleSeqAlignment = AlignIO.read(StringIO(content), "fasta")
+
+    # generate position map
+    for record in msa_record:
+        if record.id == "XP_001348015.1":
+            continue  # ignore reference sequence
+        sample_seq_count = 1
+        map: Dict[int, int] = {}
+        for idx, seq in enumerate(record.seq):
+            if seq == "-":
+                continue
+            map[sample_seq_count] = idx + 1
+            sample_seq_count += 1
+        out[record.id.split(".")[0]] = map
+
+    return out
+
+
+def compare_and_generate_report(
+    interactions: Dict[str, Dict[str, Any]], output_path: str = "plip_comparisim.txt"
+):
+    import json
+
+    pos_map = identify_sample_ref_position("../../data/sequences-unique.fasta")
+
+    for drug in interactions:
+
+        drug_reference_interaction = interactions[drug]["reference"]
+        drug_sample_interactiosn = interactions[drug]["samples"]
+
+        ref_res = drug_reference_interaction["residue"]
+        ref_interaction = drug_reference_interaction["interaction"]
+
+        for sample in drug_sample_interactiosn.keys():
+            print(sample)
+
+    # identify interacting residues in samples that are not in reference
+
+
+def main(plip_path: str = "../../result/docking_result/plip") -> None:
     import glob
     import json
 
@@ -79,12 +137,13 @@ def main(plip_path: str = "../../result/docking_result/plip"):
 
     plip_path = plip_path.rstrip("/")
 
+    out: Dict[str, Dict[str, Any]] = {}
     drug_names = ["Goserelin", "Indinavir", "MMV019881"]
     for drug in drug_names:
         drug_folders = glob.glob(f"{plip_path}/*{drug}*")
         ref_residue: Dict = {}
         ref_interaction: Dict = {}
-        samples: List[Dict] = []
+        samples: Dict = {}
         for folder in drug_folders:
             xml_path = f"{folder}/report.xml"
             residue, interaction = extract_interactions(xml_path)
@@ -93,20 +152,12 @@ def main(plip_path: str = "../../result/docking_result/plip"):
                 ref_interaction = interaction
             else:
                 sample_name = folder.split("/")[-1].split("_")[0]
-                sample_dict = {
-                    sample_name: {"residue": residue, "interaction": interaction}
-                }
-                samples.append(sample_dict)
+                samples[sample_name] = {"residue": residue, "interaction": interaction}
 
-        with open("information_test.txt", "w") as f:
-            f.write("residue information\n")
-            f.write(json.dumps(ref_residue))
-            f.write("\n")
-            f.write(json.dumps(ref_interaction))
+        reference: Dict = {"residue": ref_residue, "interaction": ref_interaction}
+        out[drug] = {"reference": reference, "samples": samples}
 
-            f.write("\n")
-            f.write("sample information\n")
-            f.write(json.dumps(samples))
+    compare_and_generate_report(out)
 
 
 if __name__ == "__main__":
