@@ -109,20 +109,63 @@ def identify_sample_ref_position(sequence_file: str) -> Dict[str, Dict[int, int]
 def compare_and_generate_report(
     interactions: Dict[str, Dict[str, Any]], output_path: str = "plip_comparisim.txt"
 ):
-    import json
 
-    pos_map = identify_sample_ref_position("../../data/sequences-unique.fasta")
+    pos_map = identify_sample_ref_position("../../data/sequences.fasta")
 
     for drug in interactions:
+        print(f"processing drug {drug}")
 
         drug_reference_interaction = interactions[drug]["reference"]
-        drug_sample_interactiosn = interactions[drug]["samples"]
+        drug_sample_interactions = interactions[drug]["samples"]
 
         ref_res = drug_reference_interaction["residue"]
         ref_interaction = drug_reference_interaction["interaction"]
 
-        for sample in drug_sample_interactiosn.keys():
-            print(sample)
+        # residue_result: Dict[str, Dict[str,]]
+
+        for sample, sample_interactions in drug_sample_interactions.items():
+            if sample not in pos_map.keys():
+                logger.warning(f"sample {sample} not in sample map")
+                continue
+
+            sample_map = pos_map[sample]
+            for residue, residue_interaction in sample_interactions["residue"].items():
+                resnr = 0
+                try:
+                    resnr = int(residue[:-1])
+                except Exception as e:
+                    logger.error(
+                        f"failed to convert residue number {residue} for sample {sample} -> {e}"
+                    )
+                    continue
+
+                # identify the mapped location on the reference sequence
+                if resnr not in sample_map.keys():
+                    logger.warning(
+                        f"residue number {resnr} not found in sample {sample} residue mapping"
+                    )
+                    __import__("pprint").pprint(sample_interactions["residue"][residue])
+                    __import__("pprint").pprint(ref_res[residue])
+                    continue
+
+                ref_map = sample_map[resnr]
+                print(
+                    f"sample {sample} residue number {resnr} maps to {ref_map} on the reference"
+                )
+                ref_interaction = ref_res[f"{ref_map}A"]
+                for key, value in residue_interaction.items():
+                    if value == ref_interaction[key]:
+                        print(
+                            f"sample {sample} and reference {key} match with value {value}"
+                        )
+                    else:
+                        print(
+                            f"sample {sample} and reference {key} do  not match with sample value {value} and reference value {ref_interaction[key]}"
+                        )
+
+                break
+
+        break
 
     # identify interacting residues in samples that are not in reference
 
@@ -151,7 +194,7 @@ def main(plip_path: str = "../../result/docking_result/plip") -> None:
                 ref_residue = residue
                 ref_interaction = interaction
             else:
-                sample_name = folder.split("/")[-1].split("_")[0]
+                sample_name = folder.split("/")[-1].split("_")[0][:-1]
                 samples[sample_name] = {"residue": residue, "interaction": interaction}
 
         reference: Dict = {"residue": ref_residue, "interaction": ref_interaction}
