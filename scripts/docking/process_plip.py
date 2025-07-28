@@ -7,7 +7,7 @@ import logging as log
 import sys
 import os
 import xml.etree.ElementTree as ET
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 
 from Bio.Align import MultipleSeqAlignment
 
@@ -21,6 +21,15 @@ log.basicConfig(
     ],
 )
 logger = log.getLogger(__name__)
+
+HYDROPHOBIC_INTERACTION = "hydrophobic_interactions"
+HYDROGEN_BOND = "hydrogen_bonds"
+WATER_BRIDGE = "water_bridges"
+SALT_BRIDGE = "salt_bridges"
+PI_STACK = "pi_stacks"
+PI_CATION = "pi_cation_interactions"
+HALOGEN = "halogen_bonds"
+METAL_COMPLEX = "metal_complexes"
 
 
 def extract_interactions(xml_path: str):
@@ -173,6 +182,43 @@ def compare_and_generate_report(
         ws["E1"] = "Identity Change"
         ws["F1"] = "Contact Change"
         ws["G1"] = "Distance Change"
+        ws["H1"] = "Sample Unique Hydrophobic Interactions"
+        ws["I1"] = "Reference Unique Hydrophobic Interactions"
+        ws["J1"] = "Common Hydrophobic Interactions"
+        ws["K1"] = "Sample Unique Hydrogen Interactions"
+        ws["L1"] = "Reference Unique Hydrogen Interactions"
+        ws["M1"] = "Common Hydrogen Interactions"
+
+        # Water Bridges
+        ws["Q1"] = "Sample Unique Water Bridges"
+        ws["R1"] = "Reference Unique Water Bridges"
+        ws["S1"] = "Common Water Bridges"
+
+        # Salt Bridges
+        ws["T1"] = "Sample Unique Salt Bridges"
+        ws["U1"] = "Reference Unique Salt Bridges"
+        ws["V1"] = "Common Salt Bridges"
+
+        # Pi Stacks
+        ws["W1"] = "Sample Unique Pi Stacks"
+        ws["X1"] = "Reference Unique Pi Stacks"
+        ws["Y1"] = "Common Pi Stacks"
+
+        # Pi Cation Interactions
+        ws["Z1"] = "Sample Unique Pi Cation Interactions"
+        ws["AA1"] = "Reference Unique Pi Cation Interactions"
+        ws["AB1"] = "Common Pi Cation Interactions"
+
+        # Halogen Bonds
+        ws["AC1"] = "Sample Unique Halogen Bonds"
+        ws["AD1"] = "Reference Unique Halogen Bonds"
+        ws["AE1"] = "Common Halogen Bonds"
+
+        # Metal Complexes
+        ws["AF1"] = "Sample Unique Metal Complexes"
+        ws["AG1"] = "Reference Unique Metal Complexes"
+        ws["AH1"] = "Common Metal Complexes"
+        ws["AI1"] = "Binding affinity"
         print(f"processing drug {drug}")
 
         drug_reference_interaction = interactions[drug]["reference"]
@@ -180,6 +226,39 @@ def compare_and_generate_report(
 
         reference_residues = drug_reference_interaction["residue"]
         reference_interactions = drug_reference_interaction["interaction"]
+
+        reference_hydrophobic = reference_interactions[HYDROPHOBIC_INTERACTION]
+        reference_hydrophobic_residues = sorted(
+            [int(residue.split(" ")[0]) for residue in reference_hydrophobic.keys()]
+        )
+        reference_hydrogen = reference_interactions[HYDROGEN_BOND]
+        reference_hydrogen_residues = sorted(
+            [int(residue.split(" ")[0]) for residue in reference_hydrogen.keys()]
+        )
+        reference_water_bridge = reference_interactions[WATER_BRIDGE]
+        reference_water_bridge_residues = sorted(
+            [int(residue.split(" ")[0]) for residue in reference_water_bridge.keys()]
+        )
+        reference_salt_bridge = reference_interactions[SALT_BRIDGE]
+        reference_salt_bridge_residues = sorted(
+            [int(residue.split(" ")[0]) for residue in reference_salt_bridge.keys()]
+        )
+        reference_pi_stack = reference_interactions[PI_STACK]
+        reference_pi_stack_residues = sorted(
+            [int(residue.split(" ")[0]) for residue in reference_pi_stack.keys()]
+        )
+        reference_pi_cation = reference_interactions[PI_CATION]
+        reference_pi_cation_residues = sorted(
+            [int(residue.split(" ")[0]) for residue in reference_pi_cation.keys()]
+        )
+        reference_halogen = reference_interactions[HALOGEN]
+        reference_halogen_residues = sorted(
+            [int(residue.split(" ")[0]) for residue in reference_halogen.keys()]
+        )
+        reference_metal = reference_interactions[METAL_COMPLEX]
+        reference_metal_residues = sorted(
+            [int(residue.split(" ")[0]) for residue in reference_metal.keys()]
+        )
 
         # Create an array of the interacting residues on the reference sequence
         reference_residues_array = sorted(
@@ -193,6 +272,74 @@ def compare_and_generate_report(
                 logger.warning(f"sample {sample} not in sample map")
                 continue
             sample_pos_map = pos_map[sample]
+            sample_interactions = sample_plip_result["interaction"]
+
+            sample_hydrophobic = sample_interactions[HYDROPHOBIC_INTERACTION]
+            sample_hydrophobic_residues = sorted(
+                [
+                    sample_pos_map[int(residue.split(" ")[0])]
+                    for residue in sample_hydrophobic.keys()
+                    if int(residue.split(" ")[0]) in sample_pos_map.keys()
+                ]
+            )
+            print(f"hydrophobic reference {reference_hydrophobic_residues}")
+            print(f"hydrophobic sample {sample_hydrophobic_residues}")
+            sample_hydrogen = sample_interactions[HYDROGEN_BOND]
+            sample_hydrogen_residues = sorted(
+                [
+                    sample_pos_map[int(residue.split(" ")[0])]
+                    for residue in sample_hydrogen.keys()
+                    if int(residue.split(" ")[0]) in sample_pos_map.keys()
+                ]
+            )
+            sample_water_bridge = sample_interactions[WATER_BRIDGE]
+            sample_water_bridge_residues = sorted(
+                [
+                    sample_pos_map[int(residue.split(" ")[0])]
+                    for residue in sample_water_bridge.keys()
+                    if int(residue.split(" ")[0]) in sample_pos_map.keys()
+                ]
+            )
+            sample_salt_bridge = sample_interactions[SALT_BRIDGE]
+            sample_salt_bridge_residues = sorted(
+                [
+                    sample_pos_map[int(residue.split(" ")[0])]
+                    for residue in sample_salt_bridge.keys()
+                    if int(residue.split(" ")[0]) in sample_pos_map.keys()
+                ]
+            )
+            sample_pi_stack = sample_interactions[PI_STACK]
+            sample_pi_stack_residues = sorted(
+                [
+                    sample_pos_map[int(residue.split(" ")[0])]
+                    for residue in sample_pi_stack.keys()
+                    if int(residue.split(" ")[0]) in sample_pos_map.keys()
+                ]
+            )
+            sample_pi_cation = sample_interactions[PI_CATION]
+            sample_pi_cation_residues = sorted(
+                [
+                    sample_pos_map[int(residue.split(" ")[0])]
+                    for residue in sample_pi_cation.keys()
+                    if int(residue.split(" ")[0]) in sample_pos_map.keys()
+                ]
+            )
+            sample_halogen = sample_interactions[HALOGEN]
+            sample_halogen_residues = sorted(
+                [
+                    sample_pos_map[int(residue.split(" ")[0])]
+                    for residue in sample_halogen.keys()
+                    if int(residue.split(" ")[0]) in sample_pos_map.keys()
+                ]
+            )
+            sample_metal = sample_interactions[METAL_COMPLEX]
+            sample_metal_residues = sorted(
+                [
+                    sample_pos_map[int(residue.split(" ")[0])]
+                    for residue in sample_metal.keys()
+                    if int(residue.split(" ")[0]) in sample_pos_map.keys()
+                ]
+            )
 
             sample_residues_array = sorted(
                 [
@@ -211,6 +358,195 @@ def compare_and_generate_report(
                 set(sample_residues_array) - set(reference_residues_array)
             )
             ws[f"C{sheet_index}"] = ", ".join([str(x) for x in unique_to_sample])
+
+            hydrophobic_unique_to_sample = list(
+                set(sample_hydrophobic_residues) - set(reference_hydrophobic_residues)
+            )
+            ws[f"H{sheet_index}"] = ", ".join(
+                [
+                    f"{x}(dist - {sample_interactions[HYDROPHOBIC_INTERACTION][_get_interaction_detail_from_residue_number(sample_interactions[HYDROPHOBIC_INTERACTION], _get_dict_key_from_value(sample_pos_map, x))]['dist']})"
+                    for x in hydrophobic_unique_to_sample
+                ]
+            )
+
+            hydrophobic_unique_to_reference = list(
+                set(reference_hydrophobic_residues) - set(sample_hydrophobic_residues)
+            )
+            ws[f"I{sheet_index}"] = ", ".join(
+                [
+                    f"{x}(dist - {reference_interactions[HYDROPHOBIC_INTERACTION][_get_interaction_detail_from_residue_number(reference_interactions[HYDROPHOBIC_INTERACTION], x)]['dist']}"
+                    for x in hydrophobic_unique_to_reference
+                ]
+            )
+
+            hydrophobic_common = list(
+                set(reference_hydrophobic_residues).intersection(
+                    set(sample_hydrophobic_residues)
+                )
+            )
+            print(f"hydrophobic common {hydrophobic_common}")
+            ws[f"J{sheet_index}"] = ", ".join(
+                [
+                    f"{x}(dist - {reference_interactions[HYDROPHOBIC_INTERACTION][_get_interaction_detail_from_residue_number(reference_interactions[HYDROPHOBIC_INTERACTION], x)]['dist']} / {sample_interactions[HYDROPHOBIC_INTERACTION][_get_interaction_detail_from_residue_number(sample_interactions[HYDROPHOBIC_INTERACTION], _get_dict_key_from_value(sample_pos_map, x))]['dist']})"
+                    for x in hydrophobic_common
+                ]
+            )
+
+            hydrogen_unique_to_sample = list(
+                set(sample_hydrogen_residues) - set(reference_hydrogen_residues)
+            )
+            ws[f"K{sheet_index}"] = ", ".join(
+                [
+                    f"{x}({_get_hydrogen_information(x, sample_interactions[HYDROGEN_BOND], sample_pos_map)})"
+                    for x in hydrogen_unique_to_sample
+                ]
+            )
+
+            hydrogen_unique_to_reference = list(
+                set(reference_hydrogen_residues) - set(sample_hydrogen_residues)
+            )
+            ws[f"L{sheet_index}"] = ", ".join(
+                [
+                    f"{x}({_get_hydrogen_information(x, reference_interactions[HYDROGEN_BOND])})"
+                    for x in hydrogen_unique_to_reference
+                ]
+            )
+
+            hydrogen_common = list(
+                set(reference_hydrogen_residues).intersection(
+                    set(sample_hydrogen_residues)
+                )
+            )
+            ws[f"M{sheet_index}"] = ", ".join(
+                [
+                    f"{x}({_get_hydrogen_information(x, sample_interactions[HYDROGEN_BOND], sample_pos_map)} / {_get_hydrogen_information(x, reference_interactions[HYDROGEN_BOND])})"
+                    for x in hydrogen_common
+                ]
+            )
+
+            water_bridge_unique_to_sample = list(
+                set(sample_water_bridge_residues) - set(reference_water_bridge_residues)
+            )
+            ws[f"Q{sheet_index}"] = ", ".join(
+                [str(x) for x in water_bridge_unique_to_sample]
+            )
+
+            water_bridge_unique_to_reference = list(
+                set(reference_water_bridge_residues) - set(sample_water_bridge_residues)
+            )
+            ws[f"R{sheet_index}"] = ", ".join(
+                [str(x) for x in water_bridge_unique_to_reference]
+            )
+
+            water_bridge_common = list(
+                set(reference_water_bridge_residues).intersection(
+                    set(sample_water_bridge_residues)
+                )
+            )
+            ws[f"S{sheet_index}"] = ", ".join([str(x) for x in water_bridge_common])
+
+            salt_bridge_unique_to_sample = list(
+                set(sample_salt_bridge_residues) - set(reference_salt_bridge_residues)
+            )
+            ws[f"T{sheet_index}"] = ", ".join(
+                [str(x) for x in salt_bridge_unique_to_sample]
+            )
+
+            salt_bridge_unique_to_reference = list(
+                set(reference_salt_bridge_residues) - set(sample_salt_bridge_residues)
+            )
+            ws[f"U{sheet_index}"] = ", ".join(
+                [str(x) for x in salt_bridge_unique_to_reference]
+            )
+
+            salt_bridge_common = list(
+                set(reference_salt_bridge_residues).intersection(
+                    set(sample_salt_bridge_residues)
+                )
+            )
+            ws[f"V{sheet_index}"] = ", ".join([str(x) for x in salt_bridge_common])
+
+            pi_stack_unique_to_sample = list(
+                set(sample_pi_stack_residues) - set(reference_pi_stack_residues)
+            )
+            ws[f"W{sheet_index}"] = ", ".join(
+                [str(x) for x in pi_stack_unique_to_sample]
+            )
+
+            pi_stack_unique_to_reference = list(
+                set(reference_pi_stack_residues) - set(sample_pi_stack_residues)
+            )
+            ws[f"X{sheet_index}"] = ", ".join(
+                [str(x) for x in pi_stack_unique_to_reference]
+            )
+
+            pi_stack_common = list(
+                set(reference_pi_stack_residues).intersection(
+                    set(sample_pi_stack_residues)
+                )
+            )
+            ws[f"Y{sheet_index}"] = ", ".join([str(x) for x in pi_stack_common])
+
+            pi_cation_unique_to_sample = list(
+                set(sample_pi_cation_residues) - set(reference_pi_cation_residues)
+            )
+            ws[f"Z{sheet_index}"] = ", ".join(
+                [str(x) for x in pi_cation_unique_to_sample]
+            )
+
+            pi_cation_unique_to_reference = list(
+                set(reference_pi_cation_residues) - set(sample_pi_cation_residues)
+            )
+            ws[f"AA{sheet_index}"] = ", ".join(
+                [str(x) for x in pi_cation_unique_to_reference]
+            )
+
+            pi_cation_common = list(
+                set(reference_pi_cation_residues).intersection(
+                    set(sample_pi_cation_residues)
+                )
+            )
+            ws[f"AB{sheet_index}"] = ", ".join([str(x) for x in pi_cation_common])
+
+            halogen_unique_to_sample = list(
+                set(sample_halogen_residues) - set(reference_halogen_residues)
+            )
+            ws[f"AC{sheet_index}"] = ", ".join(
+                [str(x) for x in halogen_unique_to_sample]
+            )
+
+            halogen_unique_to_reference = list(
+                set(reference_halogen_residues) - set(sample_halogen_residues)
+            )
+            ws[f"AD{sheet_index}"] = ", ".join(
+                [str(x) for x in halogen_unique_to_reference]
+            )
+
+            halogen_common = list(
+                set(reference_halogen_residues).intersection(
+                    set(sample_halogen_residues)
+                )
+            )
+            ws[f"AE{sheet_index}"] = ", ".join([str(x) for x in halogen_common])
+
+            metal_unique_to_sample = list(
+                set(sample_metal_residues) - set(reference_metal_residues)
+            )
+            ws[f"AF{sheet_index}"] = ", ".join([str(x) for x in metal_unique_to_sample])
+
+            metal_unique_to_reference = list(
+                set(reference_metal_residues) - set(sample_metal_residues)
+            )
+            ws[f"AG{sheet_index}"] = ", ".join(
+                [str(x) for x in metal_unique_to_reference]
+            )
+
+            metal_common = list(
+                set(reference_metal_residues).intersection(set(sample_metal_residues))
+            )
+            ws[f"AH{sheet_index}"] = ", ".join([str(x) for x in metal_common])
+
+            ws[f"AI{sheet_index}"] = read_binding_affinity(sample, drug)
 
             common_residues = sorted(
                 list(
@@ -253,7 +589,32 @@ def compare_and_generate_report(
 
 
 def _get_dict_key_from_value(d: Dict, k_value):
-    return next((key for key, value in d.items() if k_value == value), None)
+    return next((key for key, value in d.items() if k_value == value), 0)
+
+
+def _get_interaction_detail_from_residue_number(d: Dict, resnr: int):
+    print(d.keys())
+    print(resnr)
+    return next((key for key in d.keys() if int(key.split(" ")[0]) == resnr), None)
+
+
+def _get_hydrogen_information(x, interaction: Dict, sample_pos: Optional[Dict] = None):
+    if sample_pos is not None:
+        x = _get_dict_key_from_value(sample_pos, x)
+    interaction_detail = interaction[
+        _get_interaction_detail_from_residue_number(interaction, x)
+    ]
+    return f"dist_ha {interaction_detail['dist_h-a']}; dist_da {interaction_detail['dist_d-a']}; don_angle {interaction_detail['don_angle']}; side_chain {interaction_detail['sidechain']}; donor_type {interaction_detail['donortype']}; acceptor_type {interaction_detail['acceptortype']}; protisdon {interaction_detail['protisdon']}"
+
+
+def read_binding_affinity(sample_id: str, drug: str) -> str:
+    "../../result/docking_result/poses/4r19_Goserelin.pdbqt_logs.txt"
+    path = f"../../result/docking_result/poses/{sample_id}1_{drug}.pdbqt_logs.txt"
+    print("path is ", path)
+    with open(path, "r") as f:
+        lines = f.readlines()[38].strip().split()
+        print("line is", lines)
+        return lines[1]
 
 
 def main(plip_path: str = "../../result/docking_result/plip") -> None:
